@@ -15,7 +15,7 @@ import Link from "next/link"
 import { useContext, useEffect, useState } from "react";
 import { UserDetailContext } from "@/context/UserDetailContext";
 import { Progress } from "@/components/ui/progress";
-import { UserButton } from "@clerk/nextjs";
+import { useAuth, UserButton } from "@clerk/nextjs";
 import { Menubar } from "@radix-ui/react-menubar";
 import axios from "axios";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,10 +24,18 @@ export function AppSidebar() {
   const [projectList, setProjectList] = useState([]);
   const { userDetail, setUserDetail } = useContext(UserDetailContext);
   const [loading, setLoading] = useState(false);
+  const { has } = useAuth();
 
   useEffect(() => {
     GetProjectList();
   }, []);
+
+  // Clerk Subscription plan
+  const hasPremiumAccess =
+    has &&
+    has({
+      plan: "pro_plan",
+    });
 
   const GetProjectList = async () => {
     setLoading(true);
@@ -83,6 +91,7 @@ export function AppSidebar() {
         <SidebarGroup />
       </SidebarContent>
       <SidebarFooter className="mb-3">
+        {/* Remaining Credits Section */}
         <div className="p-3 border rounded-md space-y-4 bg-secondary">
           <h2 className="flex justify-between">
             Remaining Credits{" "}
@@ -93,8 +102,14 @@ export function AppSidebar() {
             max={10}
             className="w-full"
           />
-          <Button className="w-full">Upgrade to Pro</Button>
+          {!hasPremiumAccess && (
+            <Link href="/workspace/pricing">
+              <Button className="w-full">Upgrade to Pro</Button>
+            </Link>
+          )}
         </div>
+
+        {/* User Profile Section */}
         <div className="flex items-center gap-2 mt-4 justify-between">
           <div className="flex gap-2 items-center">
             <UserButton />

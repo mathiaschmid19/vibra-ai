@@ -4,6 +4,7 @@ import axios from 'axios'
 import { useUser } from '@clerk/nextjs';
 import { UserDetailContext } from '@/context/UserDetailContext';
 import { OnSaveContext } from "@/context/OnSaveContext";
+import { useAuth } from "@clerk/nextjs";
 
 const provider = ({
   children,
@@ -13,15 +14,21 @@ const provider = ({
   const { user } = useUser();
   const [userDetail, setUserDetail] = useState<any>();
   const [onSaveData, setOnSaveData] = useState<any>(null);
+  const { has } = useAuth();
+  const hasPremiumAccess = has && has({ plan: "pro_plan" });
 
   useEffect(() => {
     user && CreateNewUser();
-  }, [user]);
+  }, [user, hasPremiumAccess]);
 
   const CreateNewUser = async () => {
-    const result = await axios.post("/api/users", {});
-    console.log(result.data);
-    setUserDetail(result.data?.user);
+    try {
+      const result = await axios.post("/api/users", { hasPremiumAccess });
+      console.log(result.data);
+      setUserDetail(result.data?.user);
+    } catch (error: any) {
+      console.error("CreateNewUser failed:", error?.response?.data ?? error);
+    }
   };
 
   return (
