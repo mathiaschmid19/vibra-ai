@@ -37,6 +37,14 @@ export function AppSidebar() {
       plan: "pro_plan",
     });
 
+  // Credits and progress calculation
+  const credits = userDetail?.credits ?? 0;
+  const maxCredits = hasPremiumAccess ? 50 : 10;
+  const progressPercent = Math.min(
+    100,
+    Math.round((credits / maxCredits) * 100)
+  );
+
   const GetProjectList = async () => {
     setLoading(true);
     const result = await axios.get("/api/get-all-projects");
@@ -94,14 +102,9 @@ export function AppSidebar() {
         {/* Remaining Credits Section */}
         <div className="p-3 border rounded-md space-y-4 bg-secondary">
           <h2 className="flex justify-between">
-            Remaining Credits{" "}
-            <span className="font-medium">{userDetail?.credits || 0}</span>
+            Remaining Credits <span className="font-medium">{credits}</span>
           </h2>
-          <Progress
-            value={userDetail?.credits || 0}
-            max={10}
-            className="w-full"
-          />
+          <Progress value={progressPercent} className="w-full" />
           {!hasPremiumAccess && (
             <Link href="/workspace/pricing">
               <Button className="w-full">Upgrade to Pro</Button>

@@ -1,9 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
 import axios from "axios";
+import { currentUser } from "@clerk/nextjs/server";
+import { db } from "@/config/db";
+import { usersTable } from "@/config/schema";
+import { eq } from "drizzle-orm";
 
 export async function POST(req: NextRequest) {
     try {
         const { messages } = await req.json();
+
+        // Enforce server-side credit gating
+        const user = await currentUser();
+        const email = user?.primaryEmailAddress?.emailAddress;
+        if (!email) {
+            return NextResponse.json(
+                { error: "Unauthorized" },
+                { status: 401 }
+            );
+        }
+
+        const existing = await db.select().from(usersTable).where(eq(usersTable.email, email));
+        const userRow = existing?.[0] as any;
+        const credits = userRow?.credits ?? 0;
+        if (credits <= 0) {
+            return NextResponse.json(
+                { error: "Insufficient credits" },
+                { status: 403 }
+            );
+        }
 
         const response = await axios.post(
             "https://openrouter.ai/api/v1/chat/completions",
