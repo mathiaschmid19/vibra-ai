@@ -2,6 +2,10 @@ import React, { useContext, useEffect, useRef, useState } from "react";
 import WebPageTools from "./WebPageTools";
 import ElementSettingSection from "./ElementSettingSection";
 import ImageSettingsSection from "./ImageSettingsSection";
+import { OnSaveContext } from "@/context/OnSaveContext";
+import axios from "axios";
+import { toast } from "sonner";
+import { useParams, useSearchParams } from "next/navigation";
 
 type Props = {
   generatedCode: string;
@@ -13,7 +17,12 @@ function WebsiteDesign({ generatedCode }: Props) {
   const [selectedElement, setSelectedElement] = useState<HTMLElement | null>(
     null
   );
+  const { onSaveData, setOnSaveData } = useContext(OnSaveContext);
+  const { projectId } = useParams();
+  const params = useSearchParams();
+  const frameId = params.get("frameId");
 
+  // Iframe content injection
   useEffect(() => {
     if (!iframeRef.current) return;
     const doc = iframeRef.current.contentDocument;
@@ -28,7 +37,25 @@ function WebsiteDesign({ generatedCode }: Props) {
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Editor</title>
+  
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  
+  <!-- Google Fonts - Popular fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+  
+  <!-- jQuery (useful for interactions) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  
+  <!-- AOS (Animate On Scroll) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js"></script>
+  
   <style>
     .editor-hover-overlay {
       position: absolute;
@@ -72,6 +99,16 @@ function WebsiteDesign({ generatedCode }: Props) {
 </head>
 <body class="bg-gray-50">
   ${generatedCode}
+  
+  <!-- Initialize AOS -->
+  <script>
+    if (typeof AOS !== 'undefined') {
+      AOS.init({
+        duration: 1000,
+        once: true
+      });
+    }
+  </script>
 </body>
 </html>`);
     doc.close();
@@ -85,7 +122,9 @@ function WebsiteDesign({ generatedCode }: Props) {
     // Helper to get element tag name
     const getElementLabel = (el: HTMLElement): string => {
       const tag = el.tagName.toLowerCase();
-      const classes = el.className ? `.${el.className.split(' ').slice(0, 2).join('.')}` : '';
+      const classes = el.className
+        ? `.${el.className.split(" ").slice(0, 2).join(".")}`
+        : "";
       return `<${tag}${classes}>`;
     };
 
@@ -93,7 +132,7 @@ function WebsiteDesign({ generatedCode }: Props) {
     const isSelectableElement = (el: HTMLElement): boolean => {
       const tag = el.tagName.toLowerCase();
       // Exclude body, html, and script/style tags
-      if (['body', 'html', 'script', 'style', 'head'].includes(tag)) {
+      if (["body", "html", "script", "style", "head"].includes(tag)) {
         return false;
       }
       return true;
@@ -116,27 +155,30 @@ function WebsiteDesign({ generatedCode }: Props) {
       overlay.style.height = `${rect.height}px`;
 
       label.textContent = getElementLabel(el);
-      label.style.top = rect.top > 25 ? `${rect.top + scrollTop - 22}px` : `${rect.top + scrollTop + 2}px`;
+      label.style.top =
+        rect.top > 25
+          ? `${rect.top + scrollTop - 22}px`
+          : `${rect.top + scrollTop + 2}px`;
       label.style.left = `${rect.left + scrollLeft}px`;
     };
 
     const handleMouseOver = (e: MouseEvent) => {
       if (selectedEl) return;
       const target = e.target as HTMLElement;
-      
+
       if (!isSelectableElement(target)) return;
 
       e.stopPropagation();
 
       // Create hover overlay if it doesn't exist
       if (!hoverOverlay) {
-        hoverOverlay = doc.createElement('div');
-        hoverOverlay.className = 'editor-hover-overlay';
+        hoverOverlay = doc.createElement("div");
+        hoverOverlay.className = "editor-hover-overlay";
         doc.body.appendChild(hoverOverlay);
       }
       if (!hoverLabel) {
-        hoverLabel = doc.createElement('div');
-        hoverLabel.className = 'editor-label';
+        hoverLabel = doc.createElement("div");
+        hoverLabel.className = "editor-label";
         doc.body.appendChild(hoverLabel);
       }
 
@@ -186,19 +228,33 @@ function WebsiteDesign({ generatedCode }: Props) {
       selectedEl = target;
 
       // Create select overlay
-      selectOverlay = doc.createElement('div');
-      selectOverlay.className = 'editor-select-overlay';
+      selectOverlay = doc.createElement("div");
+      selectOverlay.className = "editor-select-overlay";
       doc.body.appendChild(selectOverlay);
 
-      selectLabel = doc.createElement('div');
-      selectLabel.className = 'editor-label';
+      selectLabel = doc.createElement("div");
+      selectLabel.className = "editor-label";
       doc.body.appendChild(selectLabel);
 
       updateOverlay(selectedEl, selectOverlay, selectLabel, true);
 
       // Make text editable for text elements
       const tag = target.tagName.toLowerCase();
-      if (['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'span', 'a', 'button', 'li'].includes(tag)) {
+      if (
+        [
+          "p",
+          "h1",
+          "h2",
+          "h3",
+          "h4",
+          "h5",
+          "h6",
+          "span",
+          "a",
+          "button",
+          "li",
+        ].includes(tag)
+      ) {
         selectedEl.setAttribute("contenteditable", "true");
         selectedEl.focus();
       }
@@ -247,6 +303,72 @@ function WebsiteDesign({ generatedCode }: Props) {
     };
   }, [generatedCode]);
 
+  // Save Settings
+  useEffect(() => {
+    onSaveData && onUploadCode();
+  }, [onSaveData]);
+
+  const onUploadCode = async () => {
+    if (iframeRef.current) {
+      try {
+        const iframeDoc =
+          iframeRef.current.contentDocument ||
+          iframeRef.current.contentWindow?.document;
+
+        if (iframeDoc) {
+          const cloneDoc = iframeDoc.documentElement.cloneNode(
+            true
+          ) as HTMLElement;
+
+          // Remove all editor overlays and labels
+          const overlays = cloneDoc.querySelectorAll(
+            ".editor-hover-overlay, .editor-select-overlay, .editor-label"
+          );
+          overlays.forEach((el) => el.remove());
+
+          // Remove contenteditable attributes
+          const editableEls = cloneDoc.querySelectorAll("[contenteditable]");
+          editableEls.forEach((el) => {
+            el.removeAttribute("contenteditable");
+          });
+
+          // Remove cursor style from all elements
+          const allEls = cloneDoc.querySelectorAll<HTMLElement>("*");
+          allEls.forEach((el) => {
+            if (el.style.cursor === "pointer") {
+              el.style.cursor = "";
+            }
+          });
+
+          // Remove the style tag that contains editor styles
+          const styleTags = cloneDoc.querySelectorAll("style");
+          styleTags.forEach((style) => {
+            if (
+              style.textContent?.includes("editor-hover-overlay") ||
+              style.textContent?.includes("editor-select-overlay")
+            ) {
+              style.remove();
+            }
+          });
+
+          const html = cloneDoc.outerHTML;
+          console.log("html saved", html);
+
+          const result = await axios.put("/api/frames", {
+            designCode: html,
+            frameId: frameId,
+            projectId: projectId,
+          });
+
+          console.log(result.data);
+          toast.success("Your Website is Saved!");
+        }
+      } catch (error) {
+        console.log("error", error);
+      }
+    }
+  };
+
   return (
     <div className="flex gap-2 w-full h-screen">
       <div className="flex flex-1 flex-col h-screen overflow-y-auto justify-center items-center">
@@ -268,7 +390,9 @@ function WebsiteDesign({ generatedCode }: Props) {
 
       {/* Setting Section */}
       {selectedElement?.tagName === "IMG" ? (
-        <ImageSettingsSection selectedEl={selectedElement as HTMLImageElement} />
+        <ImageSettingsSection
+          selectedEl={selectedElement as HTMLImageElement}
+        />
       ) : selectedElement ? (
         <ElementSettingSection
           selectedEl={selectedElement}

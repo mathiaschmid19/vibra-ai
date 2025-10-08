@@ -186,12 +186,22 @@ const PlayGround = () => {
 
       <div className="flex">
         {/* Chat Section */}
-        <ChatSection messages={messages || []} onSend={(userInput:string)=>SendMessage(userInput)} loading={loading} />
+        <ChatSection
+          messages={messages || []}
+          onSend={(userInput: string) => SendMessage(userInput)}
+          loading={loading}
+        />
 
         {/* Website Design */}
-        <WebsiteDesign generatedCode={generatedCode?.replace('```','').replace('undefined', '') || ''} />
+        <WebsiteDesign
+          generatedCode={
+            generatedCode
+              ?.replace("```", "")
+              .replace("undefined", "")
+              .replace('lang="en">', "") || ""
+          }
+        />
         {/* Setting Section */}
-
       </div>
     </div>
   );
