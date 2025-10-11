@@ -15,7 +15,7 @@ const HTML_CODE = `<!DOCTYPE html>
   <script src="https://cdn.tailwindcss.com"></script>
   
   <!-- Font Awesome -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://kit.fontawesome.com/800b2eeb13.js" crossorigin="anonymous"></script>
   
   <!-- Google Fonts - Popular fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">

@@ -1,8 +1,11 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useContext } from "react";
 import { Messages } from "../page";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { ArrowUp, Loader2Icon, ArrowDown } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { toast } from "sonner";
+import { UserDetailContext } from "@/context/UserDetailContext";
 
 type Props = {
   messages: Messages[];
@@ -13,6 +16,14 @@ type Props = {
 const ChatSection = ({ messages, onSend, loading }: Props) => {
   const [userInput, setUserInput] = useState<string>();
   const [showScrollButton, setShowScrollButton] = useState(false);
+  const { userDetail } = useContext(UserDetailContext);
+  const credits = userDetail?.credits ?? 0;
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const lastReset = userDetail?.lastCreditReset ? new Date(userDetail.lastCreditReset) : undefined;
+  const nextReset = lastReset ? new Date(lastReset.getTime() + DAY_MS) : undefined;
+  const remainingMs = nextReset ? Math.max(0, nextReset.getTime() - Date.now()) : DAY_MS;
+  const hours = Math.floor(remainingMs / (60 * 60 * 1000));
+  const minutes = Math.floor((remainingMs % (60 * 60 * 1000)) / (60 * 1000));
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -42,6 +53,10 @@ const ChatSection = ({ messages, onSend, loading }: Props) => {
 
   const handleSend = () => {
     if (!userInput?.trim()) return;
+    if (credits <= 0) {
+      toast.error("Out of credits! Please wait for credits to recharge after 24 hours.");
+      return;
+    }
     onSend(userInput);
     setUserInput("");
   };
@@ -114,9 +129,26 @@ const ChatSection = ({ messages, onSend, loading }: Props) => {
             }
           }}
         />
-        <Button onClick={handleSend} disabled={!userInput || loading}>
-          <ArrowUp />
-        </Button>
+        {credits <= 0 ? (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span>
+                  <Button disabled className="cursor-not-allowed">
+                    <ArrowUp />
+                  </Button>
+                </span>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Out of credits. Next reset in {hours}h {minutes}m</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ) : (
+          <Button onClick={handleSend} disabled={!userInput || loading}>
+            <ArrowUp />
+          </Button>
+        )}
       </div>
     </div>
   );

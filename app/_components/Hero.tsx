@@ -100,9 +100,11 @@ const Hero = () => {
   };
 
   return (
-    <div className="flex flex-col items-center justify-center h-[80vh] gap-4">
+    <div className="flex flex-col items-center justify-center h-[80vh] gap-4 mt-20">
       {/** Hero Content */}
-      <h2 className="text-5xl font-bold">Build Your Website with Vibra AI</h2>
+      <h2 className="text-5xl font-bold text-center">
+        Build Your Website with Vibra AI
+      </h2>
       <p className="text-lg text-gray-600 max-w-2xl text-center">
         Create a professional website with ease using Vibra AI. Our AI-powered
         platform will help you build a modern, responsive website in just a few
