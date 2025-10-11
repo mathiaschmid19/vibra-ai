@@ -3,7 +3,8 @@
 import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { Textarea } from "@/components/ui/textarea";
-import { SignInButton, useUser } from "@clerk/nextjs";
+import { UserDetailContext } from "@/context/UserDetailContext";
+import { SignInButton, useAuth, useUser } from "@clerk/nextjs";
 import axios from "axios";
 import {
   ArrowUp,
@@ -15,9 +16,9 @@ import {
   User,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import React, { useState } from "react";
+import React, { useContext, useState } from "react";
 import { toast } from "sonner";
-import { v4 as uuidv4 } from 'uuid';
+import { v4 as uuidv4 } from "uuid";
 
 const suggestion = [
   {
@@ -50,35 +51,53 @@ const Hero = () => {
   const [userInput, setUserInput] = useState<string>();
   const { user } = useUser();
   const router = useRouter();
-  const [loading , setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const { has } = useAuth();
+  const { userDetail, setUserDetail } = useContext(UserDetailContext);
+
+  const hasPremiumAccess = has && has({ plan: "pro_plan" });
 
   const CreateNewProject = async () => {
+    if (userDetail?.credits! <= 0) {
+      toast.error(
+        "Out of credits! Please wait for credits to recharge after 24 hours."
+      );
+      return;
+    }
+
     setLoading(true);
 
     const projectId = uuidv4();
     const frameId = generateRandomFrameNumber();
-    const messages = [{
-      role:'user',
-      content: userInput,
-    }]
+    const messages = [
+      {
+        role: "user",
+        content: userInput,
+      },
+    ];
 
     try {
-      const result =await axios.post('/api/projects', {
+      const result = await axios.post("/api/projects", {
         projectId: projectId,
         frameId: frameId,
         messages: messages,
-      })
+        credits: userDetail?.credits,
+      });
       console.log(result.data);
-      toast.success('Project Created!')
+      toast.success("Project Created!");
 
       //Navigate to Playground
-      router.push(`/playground/${projectId}?frameId=${frameId}`)
+      router.push(`/playground/${projectId}?frameId=${frameId}`);
+      setUserDetail((prev: any) => ({
+        ...prev,
+        credits: prev?.credits! - 1,
+      }));
       setLoading(false);
     } catch (error) {
-      toast.error('Internal server error!')
+      toast.error("Internal server error!");
       console.log(error);
     }
-  }
+  };
 
   return (
     <div className="flex flex-col items-center justify-center h-[80vh] gap-4">
@@ -101,15 +120,22 @@ const Hero = () => {
           <Button variant={"ghost"} size={"icon"}>
             <ImagePlay />
           </Button>
-         {!user ? <SignInButton mode="modal" forceRedirectUrl={"/workspace"}>
-            <Button disabled={!userInput} size={"icon"}> <ArrowUp />
+          {!user ? (
+            <SignInButton mode="modal" forceRedirectUrl={"/workspace"}>
+              <Button disabled={!userInput} size={"icon"}>
+                {" "}
+                <ArrowUp />
+              </Button>
+            </SignInButton>
+          ) : (
+            <Button
+              disabled={!userInput || loading}
+              onClick={CreateNewProject}
+              size={"icon"}
+            >
+              {loading ? <Loader2Icon className="animate-spin" /> : <ArrowUp />}
             </Button>
-          </SignInButton> :
-          
-          <Button disabled={!userInput || loading } onClick={CreateNewProject} size={"icon"}>
-             {loading?<Loader2Icon className="animate-spin"/> : <ArrowUp />}
-          </Button>
-          }
+          )}
         </div>
       </div>
       {/** Suggestions */}

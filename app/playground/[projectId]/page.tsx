@@ -1,12 +1,13 @@
 'use client'
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useContext } from "react";
 import PlaygroundHeader from "./_components/PlaygroundHeader";
 import ChatSection from "./_components/ChatSection";
 import WebsiteDesign from "./_components/WebsiteDesign";
 import { useParams, useSearchParams } from "next/navigation";
 import axios from "axios";
 import { toast } from "sonner";
+import { UserDetailContext } from "@/context/UserDetailContext";
 
 export type Frame = {
     projectId: string;
@@ -61,6 +62,7 @@ Example:
 - User: "Build a responsive landing page with Tailwind CSS" → Response: [Generate full HTML code as per instructions above]`
 
 const PlayGround = () => {
+    const { userDetail } = useContext(UserDetailContext);
 
     const {projectId} = useParams();
     const params = useSearchParams();
@@ -94,6 +96,12 @@ const PlayGround = () => {
     }
 
     const SendMessage = async (userInput:string)=>{
+        // Block chat generation when credits are 0
+        if (!userDetail || (userDetail?.credits ?? 0) <= 0) {
+            toast.error("Out of credits! Please wait for credits to recharge after 24 hours.");
+            return;
+        }
+
         setLoading(true);
         
         // Add user message to messages state
