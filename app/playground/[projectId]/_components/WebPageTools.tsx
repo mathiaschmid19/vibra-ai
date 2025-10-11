@@ -4,49 +4,86 @@ import { Code2, Download, Monitor, SquareArrowOutUpRight, TabletSmartphone } fro
 import ViewCodeBlock from "./ViewCodeBlock";
 import { toast } from "sonner";
 
-const HTML_CODE=`<!DOCTYPE html>
+const HTML_CODE = `<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Website Builder</title>
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Editor</title>
+  
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Flowbite CSS & JS -->
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.css" rel="stylesheet">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.3.0/flowbite.min.js"></script>
-
+  
   <!-- Font Awesome -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-
-  <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-  <!-- AOS -->
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  
+  <!-- Google Fonts - Popular fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+  
+  <!-- jQuery (useful for interactions) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+  
+  <!-- AOS (Animate On Scroll) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js"></script>
-
-  <!-- GSAP -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-
-  <!-- Lottie -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.11.2/lottie.min.js"></script>
-
-  <!-- Swiper -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.css" />
-  <script src="https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.js"></script>
-
-  <!-- Tippy.js -->
-  <link rel="stylesheet" href="https://unpkg.com/tippy.js@6/dist/tippy.css" />
-  <script src="https://unpkg.com/@popperjs/core@2"></script>
-  <script src="https://unpkg.com/tippy.js@6"></script>
+  
+  <style>
+    .editor-hover-overlay {
+      position: absolute;
+      pointer-events: none;
+      border: 2px dashed #3b82f6;
+      background: rgba(59, 130, 246, 0.05);
+      z-index: 9998;
+      transition: all 0.1s ease;
+    }
+    .editor-select-overlay {
+      position: absolute;
+      pointer-events: none;
+      border: 2px solid #2563eb;
+      background: rgba(37, 99, 235, 0.08);
+      z-index: 9999;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.2);
+    }
+    .editor-label {
+      position: absolute;
+      background: #2563eb;
+      color: white;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-weight: 500;
+      border-radius: 3px;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 10000;
+      top: -22px;
+      left: -2px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+    .editor-hover-overlay .editor-label {
+      background: #3b82f6;
+    }
+    * {
+      cursor: pointer !important;
+    }
+  </style>
 </head>
-<body class="bg-gray-100">
+<body class="bg-gray-50">
   {code}
+  
+  <!-- Initialize AOS -->
+  <script>
+    if (typeof AOS !== 'undefined') {
+      AOS.init({
+        duration: 1000,
+        once: true
+      });
+    }
+  </script>
 </body>
-</html>`
+</html>`;
 
 const WebPageTools = ({ selectedScreenSize, setSelectedScreenSize, generatedCode }: any) => {
 

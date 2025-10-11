@@ -10,11 +10,6 @@ const outfit = Outfit({
   subsets: ["latin"],
 });
 
-const montserrat = Montserrat({
-  variable: "--font-montserrat",
-  subsets: ["latin"],
-});
-
 export const metadata: Metadata = {
   title: "Vibra",
   description: "Build your website with Vibra",

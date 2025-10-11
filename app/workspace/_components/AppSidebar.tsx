@@ -12,59 +12,105 @@ import Image from "next/image"
 import { Button } from "@/components/ui/button"
 import { EllipsisVerticalIcon, PlusIcon, Settings } from "lucide-react"
 import Link from "next/link"
-import { useContext, useState } from "react"
-import { UserDetailContext } from "@/context/UserDetailContext"
-import { Progress } from "@/components/ui/progress"
-import { UserButton } from "@clerk/nextjs"
-import { Menubar } from "@radix-ui/react-menubar"
-
+import { useContext, useEffect, useState } from "react";
+import { UserDetailContext } from "@/context/UserDetailContext";
+import { Progress } from "@/components/ui/progress";
+import { UserButton } from "@clerk/nextjs";
+import { Menubar } from "@radix-ui/react-menubar";
+import axios from "axios";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export function AppSidebar() {
+  const [projectList, setProjectList] = useState([]);
+  const { userDetail, setUserDetail } = useContext(UserDetailContext);
+  const [loading, setLoading] = useState(false);
 
-    const [projectList, setProjectList] = useState([]);
-    const {userDetail, setUserDetail} = useContext(UserDetailContext);
+  useEffect(() => {
+    GetProjectList();
+  }, []);
+
+  const GetProjectList = async () => {
+    setLoading(true);
+    const result = await axios.get("/api/get-all-projects");
+    console.log(result.data);
+    setProjectList(result.data);
+    setLoading(false);
+  };
 
   return (
     <Sidebar>
-      <SidebarHeader >
-         <div className='flex items-center gap-1 pt-4'>
-            <Image src="/favicon.svg" alt="Vibra" width={30} height={30} />
-            <h2 className='text-xl font-medium'>Vibra AI</h2>
+      <SidebarHeader>
+        <div className="flex items-center gap-1 pt-4">
+          <Image src="/favicon.svg" alt="Vibra" width={30} height={30} />
+          <h2 className="text-xl font-medium">Vibra AI</h2>
         </div>
         <div className="mt-5 w-full">
-            <Link href="/workspace">
-            <Button className="w-full"> <PlusIcon/> Create New Project</Button>
-            </Link>
+          <Link href="/workspace">
+            <Button className="w-full">
+              {" "}
+              <PlusIcon /> Create New Project
+            </Button>
+          </Link>
         </div>
       </SidebarHeader>
       <SidebarContent className="mt-5">
+        {/* Project List */}
         <SidebarGroup>
-            <SidebarGroupLabel className="text-xl">Projects</SidebarGroupLabel>
-            {projectList.length==0 &&
-            <h2 className="text-sm text-gray-500 px-2">No projects found</h2>}
+          <SidebarGroupLabel className="text-xl">Projects</SidebarGroupLabel>
+          {projectList.length == 0 && (
+            <h2 className="text-sm text-gray-500 px-1">No projects name</h2>
+          )}
+          {!loading && projectList.length > 0
+            ? projectList.map((project: any, index) => (
+                <Link
+                  key={index}
+                  className="mt-2 hover:bg-secondary cursor-pointer p-2"
+                  href={`/playground/${project.projectId}?frameId=${project.frameId}`}
+                >
+                  <h2 className="text-sm line-clamp-1">
+                    {project?.chats?.[0]?.chatMessage?.[0]?.content ??
+                      "No projects found"}
+                  </h2>
+                </Link>
+              ))
+            : [1, 2, 3, 4, 5].map((_, index) => (
+                <Skeleton
+                  key={index}
+                  className="w-full mt-3 p-4 h-4 bg-gray-500/30"
+                />
+              ))}
         </SidebarGroup>
         <SidebarGroup />
       </SidebarContent>
       <SidebarFooter className="mb-3">
         <div className="p-3 border rounded-md space-y-4 bg-secondary">
-            <h2 className="flex justify-between">Remaining Credits <span className="font-medium">{userDetail?.credits || 0}</span></h2>
-            <Progress value={userDetail?.credits || 0} max={10} className="w-full" />
-            <Button className="w-full">Upgrade to Pro</Button>
+          <h2 className="flex justify-between">
+            Remaining Credits{" "}
+            <span className="font-medium">{userDetail?.credits || 0}</span>
+          </h2>
+          <Progress
+            value={userDetail?.credits || 0}
+            max={10}
+            className="w-full"
+          />
+          <Button className="w-full">Upgrade to Pro</Button>
         </div>
         <div className="flex items-center gap-2 mt-4 justify-between">
-            <div className="flex gap-2 items-center">
-            <UserButton/>
+          <div className="flex gap-2 items-center">
+            <UserButton />
             <p className="text-xs text-gray-500">
-                {userDetail?.name || "User"}
+              {userDetail?.name || "User"}
             </p>
-            </div>
-            <div>
-            <Button variant="ghost" className="w-full p-0"><Settings/></Button>
-            </div>
+          </div>
+          <div>
+            <Button variant="ghost" className="w-full p-0">
+              <Settings />
+            </Button>
+          </div>
         </div>
       </SidebarFooter>
     </Sidebar>
-  )
+  );
 }
 
 export default AppSidebar
