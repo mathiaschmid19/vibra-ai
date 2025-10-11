@@ -3,7 +3,7 @@ import axios from "axios";
 import { currentUser } from "@clerk/nextjs/server";
 import { db } from "@/config/db";
 import { usersTable } from "@/config/schema";
-import { eq } from "drizzle-orm";
+import { eq, gt, and, sql } from "drizzle-orm";
 
 export async function POST(req: NextRequest) {
     try {
@@ -19,6 +19,7 @@ export async function POST(req: NextRequest) {
             );
         }
 
+        // Use a SQL guard (credits > 0) to prevent negative credits from concurrent requests
         const existing = await db.select().from(usersTable).where(eq(usersTable.email, email));
         const userRow = existing?.[0] as any;
         const credits = userRow?.credits ?? 0;
@@ -75,7 +76,25 @@ export async function POST(req: NextRequest) {
                     }
                 });
 
-                stream.on("end", () => {
+                stream.on("end", async () => {
+                    // Decrement credit after successful stream completion (atomic)
+                    try {
+                        await db
+                            .update(usersTable)
+                            .set({
+                                credits: sql`${usersTable.credits} - 1`
+                            })
+                            .where(
+                                and(
+                                    eq(usersTable.email, email),
+                                    gt(usersTable.credits, 0) // Prevent going negative
+                                )
+                            );
+                        console.log(`Credit decremented for ${email}`);
+                    } catch (error) {
+                        console.error("Failed to decrement credit:", error);
+                    }
+                    
                     controller.close();
                 });
 

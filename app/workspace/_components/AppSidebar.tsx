@@ -15,7 +15,7 @@ import Link from "next/link"
 import { useContext, useEffect, useState } from "react";
 import { UserDetailContext } from "@/context/UserDetailContext";
 import { Progress } from "@/components/ui/progress";
-import { useAuth, UserButton } from "@clerk/nextjs";
+import { useAuth, UserButton, useClerk } from "@clerk/nextjs";
 import { Menubar } from "@radix-ui/react-menubar";
 import axios from "axios";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,6 +25,7 @@ export function AppSidebar() {
   const { userDetail, setUserDetail } = useContext(UserDetailContext);
   const [loading, setLoading] = useState(false);
   const { has } = useAuth();
+  const { openUserProfile } = useClerk();
 
   useEffect(() => {
     GetProjectList();
@@ -44,6 +45,36 @@ export function AppSidebar() {
     100,
     Math.round((credits / maxCredits) * 100)
   );
+
+  // Countdown to next credit reset (24h from lastCreditReset)
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const [resetCountdown, setResetCountdown] = useState<string>("");
+  useEffect(() => {
+    const lastReset = userDetail?.lastCreditReset
+      ? new Date(userDetail.lastCreditReset)
+      : undefined;
+    const updateCountdown = () => {
+      if (!lastReset) {
+        setResetCountdown("");
+        return;
+      }
+      const nextReset = new Date(lastReset.getTime() + DAY_MS);
+      const now = new Date();
+      const remainingMs = nextReset.getTime() - now.getTime();
+      if (remainingMs <= 0) {
+        setResetCountdown("soon");
+        return;
+      }
+      const hours = Math.floor(remainingMs / (60 * 60 * 1000));
+      const minutes = Math.floor(
+        (remainingMs % (60 * 60 * 1000)) / (60 * 1000)
+      );
+      setResetCountdown(`${hours}h ${minutes}m`);
+    };
+    updateCountdown();
+    const id = setInterval(updateCountdown, 60 * 1000);
+    return () => clearInterval(id);
+  }, [userDetail?.lastCreditReset]);
 
   const GetProjectList = async () => {
     setLoading(true);
@@ -105,6 +136,9 @@ export function AppSidebar() {
             Remaining Credits <span className="font-medium">{credits}</span>
           </h2>
           <Progress value={progressPercent} className="w-full" />
+          <p className="text-xs text-muted-foreground">
+            Next reset {resetCountdown ? `in ${resetCountdown}` : "in 24h"}
+          </p>
           {!hasPremiumAccess && (
             <Link href="/workspace/pricing">
               <Button className="w-full">Upgrade to Pro</Button>
@@ -116,12 +150,22 @@ export function AppSidebar() {
         <div className="flex items-center gap-2 mt-4 justify-between">
           <div className="flex gap-2 items-center">
             <UserButton />
-            <p className="text-xs text-gray-500">
-              {userDetail?.name || "User"}
-            </p>
+            {!loading && projectList.length > 0 ? (
+              <p className="text-xs text-gray-500">
+                {userDetail?.name || "User"}
+              </p>
+            ) : (
+              [1].map((_, index) => (
+                <Skeleton key={index} className="p-2 h-4 w-24 bg-gray-500/30" />
+              ))
+            )}
           </div>
           <div>
-            <Button variant="ghost" className="w-full p-0">
+            <Button
+              variant="ghost"
+              className="w-full p-0"
+              onClick={() => openUserProfile()}
+            >
               <Settings />
             </Button>
           </div>

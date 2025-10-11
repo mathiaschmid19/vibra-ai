@@ -42,7 +42,7 @@ function WebsiteDesign({ generatedCode }: Props) {
   <script src="https://cdn.tailwindcss.com"></script>
   
   <!-- Font Awesome -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://kit.fontawesome.com/800b2eeb13.js" crossorigin="anonymous"></script>
   
   <!-- Google Fonts - Popular fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -122,9 +122,17 @@ function WebsiteDesign({ generatedCode }: Props) {
     // Helper to get element tag name
     const getElementLabel = (el: HTMLElement): string => {
       const tag = el.tagName.toLowerCase();
-      const classes = el.className
-        ? `.${el.className.split(" ").slice(0, 2).join(".")}`
-        : "";
+      // Handle class names robustly across HTML and SVG elements
+      let classNames = "";
+      if (el.classList && el.classList.length) {
+        classNames = Array.from(el.classList).slice(0, 2).join(".");
+      } else {
+        // el.className may be a string (HTMLElement) or SVGAnimatedString (SVGElement)
+        const cn: any = (el as any).className;
+        const raw = typeof cn === "string" ? cn : typeof cn?.baseVal === "string" ? cn.baseVal : "";
+        classNames = raw.trim().split(/\s+/).slice(0, 2).join(".");
+      }
+      const classes = classNames ? `.${classNames}` : "";
       return `<${tag}${classes}>`;
     };
 
